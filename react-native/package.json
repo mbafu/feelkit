@@ -1,0 +1,35 @@
+{
+  "name": "feelkit",
+  "version": "0.0.0",
+  "private": true,
+  "main": "src/tokens.ts",
+  "scripts": {
+    "test": "node ../tokens/build.mjs --check && jest"
+  },
+  "devDependencies": {
+    "@react-native/babel-preset": "0.89.1",
+    "@react-native/jest-preset": "0.89.1",
+    "jest": "29.7.0",
+    "react": "19.3.1",
+    "react-native": "0.89.1",
+    "react-native-reanimated": "4.9.0",
+    "react-native-worklets": "0.15.0"
+  },
+  "jest": {
+    "preset": "@react-native/jest-preset",
+    "resolver": "react-native-reanimated/jest/resolver.js",
+    "transform": {
+      "^.+\\.(js|ts|tsx)$": [
+        "babel-jest",
+        {
+          "presets": [
+            "@react-native/babel-preset"
+          ]
+        }
+      ]
+    },
+    "transformIgnorePatterns": [
+      "node_modules/(?!(@react-native|react-native|react-native-reanimated|react-native-worklets)/)"
+    ]
+  }
+}

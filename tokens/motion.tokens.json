@@ -1,0 +1,7 @@
+{
+  "spring": {
+    "calm": { "response": 0.7, "dampingFraction": 1 },
+    "snappy": { "response": 0.32, "dampingFraction": 0.8 },
+    "playful": { "response": 0.55, "dampingFraction": 0.38 }
+  }
+}
