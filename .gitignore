@@ -3,3 +3,10 @@ node_modules/
 .build/
 .DS_Store
 .claude/
+# The Expo app's generated iPhone project
+/catalog/expo/ios/
+/catalog/expo/expo-env.d.ts
+.expo/
+# Personal Xcode files, including your Apple team
+xcuserdata/
+Local.xcconfig

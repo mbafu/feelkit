@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Feelkit RN",
+    "slug": "feelkit-demo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios"],
+    "ios": {
+      "bundleIdentifier": "dev.feelkit.demo.rn",
+      "supportsTablet": false
+    },
+    "plugins": [
+      [
+        "expo-font",
+        {
+          "ios": {
+            "fonts": [
+              "../shared/fonts/SpecialGothicExpandedOne-Regular.ttf",
+              "../shared/fonts/InstrumentSans-Regular.ttf",
+              "../shared/fonts/InstrumentSans-Medium.ttf",
+              "../shared/fonts/InstrumentSans-SemiBold.ttf",
+              "../shared/fonts/MartianMono-Regular.ttf",
+              "../shared/fonts/MartianMono-Medium.ttf"
+            ]
+          }
+        }
+      ]
+    ]
+  }
+}
