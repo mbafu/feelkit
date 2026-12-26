@@ -1,7 +1,12 @@
+import Feelkit
 import SwiftUI
 
 struct StayTab: View {
-    @State private var shown: String? = "Tide House"
+    @Environment(Demo.self) private var demo
+    @State private var shown: String?
+    @State private var saved: Set = ["Tide House"]
+    @State private var guests = 2
+    @State private var isPickingGuests = false
 
     private let huts = [
         Place(photo: "tide-house", name: "Tide House", detail: "Granite coast, sleeps 4", value: "$310"),
@@ -16,36 +21,94 @@ struct StayTab: View {
     ]
 
     var body: some View {
-        TabPage(title: "Stay", action: "search") {
-            filters
-            ScrollView(.horizontal) {
-                HStack(spacing: 12) {
-                    ForEach(huts) { PhotoCard(place: $0, isSaved: $0.name == "Tide House") }
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $shown)
-            .scrollIndicators(.hidden)
+        TabPage(title: "Stay") {
+            SearchButton(place: "Stay", names: huts.map(\.name)) { name in shown = name }
+        } content: {
+            // The guests panel hangs over the cards.
+            filters.zIndex(1)
+            CarouselSnap(huts, current: $shown, cardWidth: 313) { hut in card(hut) }
             dots
             Heading(title: "Close by").padding(.top, 24).padding(.bottom, 12)
-            PlaceRows(places: closeBy)
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(closeBy) { place in
+                    OpensRow(id: "close \(place.name)", place: place)
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+
+    private func card(_ hut: Place) -> some View {
+        Opens(id: "card \(hut.name)", place: hut, hasWords: true) {
+            // A card at the side comes to the middle first.
+            guard hut.name != (shown ?? huts[0].name) else { return true }
+            withAnimation { shown = hut.name }
+            return false
+        } label: {
+            PhotoCard(place: hut)
+        }
+        // Beside the card and not in it, so a tap on the heart never opens the card.
+        .overlay(alignment: .topTrailing) {
+            Favourite(hut.name, isOn: isSaved(hut.name))
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Colour.photoInk)
+                .background(Colour.photoScrim, in: .circle)
+                .overlay(Circle().strokeBorder(Colour.glassClearEdge).allowsHitTesting(false))
+                .padding(12)
+                .opacity(demo.opened?.id == "card \(hut.name)" ? 0 : 1)
+        }
+    }
+
+    private func isSaved(_ name: String) -> Binding<Bool> {
+        Binding { saved.contains(name) } set: { isOn in
+            if isOn { saved.insert(name) } else { saved.remove(name) }
+            demo.message = isOn ? "\(name) saved" : "\(name) removed"
         }
     }
 
     private var filters: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                filter("dates", "Fri 15 to Mon 18 Jan").layoutPriority(1)
-                filter("guests", "2 guests").fixedSize(horizontal: true, vertical: false)
+                dates.layoutPriority(1)
+                guestsButton.fixedSize(horizontal: true, vertical: false)
             }
             VStack(spacing: 8) {
-                filter("dates", "Fri 15 to Mon 18 Jan")
-                filter("guests", "2 guests")
+                dates
+                guestsButton
             }
         }
         .padding(EdgeInsets(top: 4, leading: 20, bottom: 16, trailing: 20))
+    }
+
+    private var dates: some View {
+        Button { demo.isPickingDates = true } label: { filter("dates", demo.dates) }.buttonStyle(.feel)
+    }
+
+    private var guestsButton: some View {
+        Button { isPickingGuests.toggle() } label: { filter("guests", guests == 1 ? "1 guest" : "\(guests) guests") }
+            .buttonStyle(.feel)
+            .feelPopover(isPresented: $isPickingGuests, alignment: .trailing) {
+                HStack(spacing: 16) {
+                    step("Fewer guests", "−", by: -1)
+                    CounterTicker(guests)
+                        .font(.custom("SpecialGothicExpandedOne-Regular", size: 30))
+                        .foregroundStyle(Colour.ink)
+                        .frame(width: 32)
+                    step("More guests", "+", by: 1)
+                }
+                .padding(16)
+                .background(Colour.surface, in: .rect(cornerRadius: Radius.card, style: .continuous))
+                .shadow(color: .black.opacity(0.2), radius: 16, y: 8)
+            }
+    }
+
+    private func step(_ label: String, _ sign: String, by change: Int) -> some View {
+        Button { guests += change } label: {
+            Text(sign).text(.heading).frame(width: 44, height: 44).background(Colour.surfaceRaised, in: .circle)
+        }
+        .buttonStyle(.feel(haptic: .pick))
+        .disabled(!(1...4).contains(guests + change))
+        .accessibilityLabel(label)
     }
 
     private func filter(_ icon: String, _ label: String) -> some View {
@@ -57,16 +120,17 @@ struct StayTab: View {
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 44)
         .glass(.clear)
+        .contentShape(.capsule)
     }
 
     private var dots: some View {
         HStack(spacing: 8) {
             ForEach(huts) { hut in
-                Capsule()
-                    .fill(hut.id == shown ? Colour.ink : Colour.inkSoft)
-                    .frame(width: hut.id == shown ? 24 : 8, height: 8)
+                let isShown = hut.id == (shown ?? huts[0].id)
+                Capsule().fill(isShown ? Colour.ink : Colour.inkSoft).frame(width: isShown ? 24 : 8, height: 8)
             }
         }
+        .animation(Feel.fade, value: shown)
         .frame(maxWidth: .infinity)
         .padding(.top, 16)
         .accessibilityHidden(true)
@@ -74,54 +138,18 @@ struct StayTab: View {
 }
 
 private struct PhotoCard: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
     let place: Place
-    let isSaved: Bool
 
     var body: some View {
-        let isStacked = typeSize.isAccessibilitySize
-        let words = isStacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 12))
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 0)
-            words {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(place.name).text(.title, Colour.photoInk)
-                    Text(place.detail).text(.small, Colour.photoInk)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: isStacked ? .leading : .trailing, spacing: 4) {
-                    Text(place.value).text(.name, Colour.photoInk)
-                    Text("a night").text(.small, Colour.photoInk)
-                }
-                .fixedSize(horizontal: true, vertical: false)
-            }
-            .padding(EdgeInsets(top: 64, leading: 20, bottom: 20, trailing: 20))
-            .background(scrim)
+            CardWords(place: place)
+                .padding(EdgeInsets(top: 64, leading: 20, bottom: 20, trailing: 20))
+                .background(CardWords.scrim)
         }
         .frame(width: 313)
         .frame(minHeight: 352)
         .background { Photo(name: place.photo) }
-        .overlay(alignment: .topTrailing) { heart.padding(12) }
         .clipShape(.rect(cornerRadius: Radius.card, style: .continuous))
-        .spokenAsOne()
-    }
-
-    private var heart: some View {
-        Icon(name: isSaved ? "heart-on" : "heart")
-            .foregroundStyle(Colour.photoInk)
-            .frame(width: 44, height: 44)
-            .background(Colour.photoScrim, in: .circle)
-            .overlay(Circle().strokeBorder(Colour.glassClearEdge))
-    }
-
-    private var scrim: LinearGradient {
-        let shade = Color(dark: 0x0B0C0C, light: 0x0B0C0C)
-        return LinearGradient(stops: [
-            .init(color: shade.opacity(0.88), location: 0),
-            .init(color: shade.opacity(0.66), location: 0.62),
-            .init(color: shade.opacity(0), location: 1),
-        ], startPoint: .bottom, endPoint: .top)
     }
 }

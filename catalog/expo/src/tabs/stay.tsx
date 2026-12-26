@@ -1,11 +1,10 @@
+import { CarouselSnap, CounterTicker, Favourite, FeelButton, FeelPopover } from 'feelkit';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { CardWords, Opens, OpensRow, useDemo } from '../demo';
 import { Icon, type IconName } from '../icons';
-import { Glass, Heading, Photo, type Place, PlaceRows, TabPage, Txt, useIsLargeText } from '../parts';
-import { radius, useColours } from '../theme';
-
-const CARD = 313;
-const GAP = 12;
+import { Glass, Heading, Photo, type Place, SearchButton, TabPage, Txt, useIsLargeText } from '../parts';
+import { radius, text, useColours } from '../theme';
 
 const huts: Place[] = [
   { photo: 'tide-house', name: 'Tide House', detail: 'Granite coast, sleeps 4', value: '$310' },
@@ -20,44 +19,75 @@ const closeBy: Place[] = [
   { photo: 'campfire', name: 'Beach Cabin', detail: 'Pebble beach, sleeps 2', value: '$165' },
 ];
 
+const nameOf = (place: Place) => place.name;
+
 export function StayTab() {
   const isLarge = useIsLargeText();
+  const { dates, pickDates, say } = useDemo();
   const [shown, setShown] = useState(0);
+  const [saved, setSaved] = useState(['Tide House']);
+  const [guests, setGuests] = useState(2);
+  const [isPickingGuests, setIsPickingGuests] = useState(false);
   return (
-    <TabPage title="Stay" action="search">
+    <TabPage
+      title="Stay"
+      action={<SearchButton place="Stay" names={huts.map(nameOf)} found={(name) => setShown(huts.findIndex((hut) => hut.name === name))} />}
+    >
+      {/* The guests panel hangs over the cards. */}
       <View style={[styles.filters, !isLarge && { flexDirection: 'row' }]}>
-        <Filter icon="dates" label="Fri 15 to Mon 18 Jan" fills={!isLarge} />
-        <Filter icon="guests" label="2 guests" />
+        <FeelButton accessibilityLabel={dates} onPress={pickDates} style={!isLarge && { flex: 1 }}>
+          <Filter icon="dates" label={dates} />
+        </FeelButton>
+        <FeelPopover
+          isOpen={isPickingGuests}
+          onClose={() => setIsPickingGuests(false)}
+          align="right"
+          anchor={
+            <FeelButton onPress={() => setIsPickingGuests(!isPickingGuests)}>
+              <Filter icon="guests" label={guests === 1 ? '1 guest' : `${guests} guests`} />
+            </FeelButton>
+          }
+        >
+          <GuestPicker guests={guests} onChange={setGuests} />
+        </FeelPopover>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        snapToInterval={CARD + GAP}
-        decelerationRate="fast"
-        onScroll={({ nativeEvent }) => {
-          const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
-          // The last card stops at the right edge, short of its own snap point.
-          const isAtEnd = contentOffset.x + layoutMeasurement.width >= contentSize.width - 1;
-          const nearest = Math.round(contentOffset.x / (CARD + GAP));
-          setShown(isAtEnd ? huts.length - 1 : Math.min(Math.max(nearest, 0), huts.length - 1));
-        }}
-        contentContainerStyle={styles.carousel}
-      >
-        {huts.map((hut) => (
-          <PhotoCard key={hut.name} {...hut} isSaved={hut.name === 'Tide House'} />
-        ))}
-      </ScrollView>
+      <CarouselSnap
+        items={huts}
+        keyFor={nameOf}
+        cardWidth={313}
+        current={shown}
+        onChange={setShown}
+        renderCard={(hut, index) => (
+          <PhotoCard
+            hut={hut}
+            isReady={() => {
+              // A card at the side comes to the middle first.
+              setShown(index);
+              return index === shown;
+            }}
+            isSaved={saved.includes(hut.name)}
+            onSave={(isOn) => {
+              setSaved(isOn ? [...saved, hut.name] : saved.filter((name) => name !== hut.name));
+              say(isOn ? `${hut.name} saved` : `${hut.name} removed`);
+            }}
+          />
+        )}
+      />
       <Dots shown={shown} />
       <Heading>Close by</Heading>
-      <PlaceRows places={closeBy} />
+      <View style={styles.rows}>
+        {closeBy.map((place) => (
+          <OpensRow key={place.name} id={`close ${place.name}`} place={place} />
+        ))}
+      </View>
     </TabPage>
   );
 }
 
-function Filter({ icon, label, fills = false }: { icon: IconName; label: string; fills?: boolean }) {
+function Filter({ icon, label }: { icon: IconName; label: string }) {
   const colour = useColours();
   return (
-    <Glass kind="clear" style={[styles.filter, fills && { flex: 1 }]}>
+    <Glass kind="clear" style={styles.filter}>
       <Icon name={icon} size={20} color={colour.ink} />
       <Txt kind="small" style={{ flexShrink: 1 }}>
         {label}
@@ -66,33 +96,54 @@ function Filter({ icon, label, fills = false }: { icon: IconName; label: string;
   );
 }
 
-function PhotoCard({ photo, name, detail, value, isSaved }: Place & { isSaved: boolean }) {
+function GuestPicker({ guests, onChange }: { guests: number; onChange: (guests: number) => void }) {
   const colour = useColours();
-  const isLarge = useIsLargeText();
-  const white = colour.photoInk;
+  const step = (label: string, sign: string, next: number) => (
+    <FeelButton
+      haptic="pick"
+      accessibilityLabel={label}
+      disabled={next < 1 || next > 4}
+      onPress={() => onChange(next)}
+      style={[styles.step, { backgroundColor: colour.surfaceRaised }]}
+    >
+      <Txt kind="heading">{sign}</Txt>
+    </FeelButton>
+  );
   return (
-    <View accessible accessibilityLabel={`${name}, ${detail}, ${value} a night`} style={styles.card}>
-      <Photo name={photo} style={StyleSheet.absoluteFill} />
-      <View style={[styles.words, !isLarge && styles.wordsInRow]}>
-        <View style={[{ gap: 4 }, !isLarge && { flex: 1 }]}>
-          <Txt kind="title" color={white}>
-            {name}
-          </Txt>
-          <Txt kind="small" color={white}>
-            {detail}
-          </Txt>
-        </View>
-        <View style={{ gap: 4, alignItems: isLarge ? 'flex-start' : 'flex-end' }}>
-          <Txt kind="name" color={white}>
-            {value}
-          </Txt>
-          <Txt kind="small" color={white}>
-            a night
-          </Txt>
-        </View>
+    <View style={[styles.guests, { backgroundColor: colour.surface }]}>
+      {step('Fewer guests', '−', guests - 1)}
+      <View style={{ width: 32, alignItems: 'center' }}>
+        <CounterTicker value={guests} style={{ fontFamily: text.title.style.fontFamily, fontSize: 30, color: colour.ink }} />
       </View>
-      <View style={[styles.heart, { backgroundColor: colour.photoScrim, borderColor: colour.glassClearEdge }]}>
-        <Icon name={isSaved ? 'heart-on' : 'heart'} color={white} />
+      {step('More guests', '+', guests + 1)}
+    </View>
+  );
+}
+
+type PhotoCardProps = { hut: Place; isReady: () => boolean; isSaved: boolean; onSave: (isOn: boolean) => void };
+
+function PhotoCard({ hut, isReady, isSaved, onSave }: PhotoCardProps) {
+  const colour = useColours();
+  const { openedId } = useDemo();
+  const id = `card ${hut.name}`;
+  return (
+    <View>
+      <Opens id={id} place={hut} isReady={isReady} hasWords>
+        <View style={styles.card}>
+          <Photo name={hut.photo} style={StyleSheet.absoluteFill} />
+          <View style={styles.words}>
+            <CardWords {...hut} />
+          </View>
+        </View>
+      </Opens>
+      {/* Beside the card and not in it, so a tap on the heart never opens the card. */}
+      <View
+        style={[
+          styles.heart,
+          { backgroundColor: colour.photoScrim, borderColor: colour.glassClearEdge, opacity: openedId === id ? 0 : 1 },
+        ]}
+      >
+        <Favourite name={hut.name} isOn={isSaved} onChange={onSave} color={colour.photoInk} />
       </View>
     </View>
   );
@@ -113,24 +164,24 @@ function Dots({ shown }: { shown: number }) {
 }
 
 const styles = StyleSheet.create({
-  filters: { gap: 8, paddingTop: 4, paddingHorizontal: 20, paddingBottom: 16 },
+  filters: { gap: 8, paddingTop: 4, paddingHorizontal: 20, paddingBottom: 16, zIndex: 1 },
   filter: { minHeight: 44, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  carousel: { paddingHorizontal: 20, gap: GAP },
-  card: {
-    width: CARD,
-    minHeight: 352,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
+  guests: {
+    padding: 16,
+    gap: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
     borderRadius: radius.card,
     borderCurve: 'continuous',
+    boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
   },
+  step: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  card: { minHeight: 352, justifyContent: 'flex-end', overflow: 'hidden', borderRadius: radius.card, borderCurve: 'continuous' },
   words: {
-    gap: 12,
     padding: 20,
     paddingTop: 64,
     backgroundImage: 'linear-gradient(to top, rgba(11,12,12,0.88) 0%, rgba(11,12,12,0.66) 62%, rgba(11,12,12,0) 100%)',
   },
-  wordsInRow: { flexDirection: 'row', alignItems: 'flex-end' },
   heart: {
     position: 'absolute',
     top: 12,
@@ -144,4 +195,5 @@ const styles = StyleSheet.create({
   },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingTop: 16 },
   dot: { height: 8, borderRadius: 4 },
+  rows: { paddingHorizontal: 20, gap: 12 },
 });

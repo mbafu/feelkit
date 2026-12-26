@@ -1,15 +1,24 @@
+import Feelkit
 import SwiftUI
 
 @main
 struct FeelkitDemoApp: App {
     var body: some Scene {
-        WindowGroup { RootView() }
+        WindowGroup {
+            // `simctl launch <device> dev.feelkit.demo -recipe toggle` opens one recipe, for checks and clips.
+            if let name = UserDefaults.standard.string(forKey: "recipe"), let recipe = Recipe(rawValue: name) {
+                RecipePage(recipe: recipe)
+            } else {
+                RootView()
+            }
+        }
     }
 }
 
 struct RootView: View {
     @State private var page = Page.stay
     @State private var feel = Feel.snappy
+    @State private var demo = Demo()
 
     init() {
         let tab = UITabBarItem.appearance()
@@ -27,8 +36,11 @@ struct RootView: View {
                 }
             }
         }
+        .haptic(.pick, trigger: page)
+        .modifier(DemoLayer(demo: demo))
         .tint(Colour.ink)
-        .environment(\.feel, $feel)
+        .environment(\.pickedFeel, $feel)
+        .feel(feel)
     }
 }
 

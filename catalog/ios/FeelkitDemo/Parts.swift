@@ -1,7 +1,7 @@
+import Feelkit
 import SwiftUI
 
-// Pieces used on more than one tab. Drawn controls that do nothing yet are hidden from VoiceOver
-// or read as plain text. Make each one a real button when its recipe arrives.
+// Pieces used on more than one tab.
 
 /// A photo that fills the frame its parent gives it, cropped from the centre.
 struct Photo: View {
@@ -55,35 +55,94 @@ struct RoundIcon: View {
 }
 
 /// The scrolling page behind every tab. Tapping the title opens the feel switch.
-struct TabPage<Content: View>: View {
-    @Environment(\.feel) private var feel
+struct TabPage<Content: View, Action: View>: View {
+    @Environment(\.pickedFeel) private var feel
     @State private var isPickingFeel = false
+    @State private var place = ScrollPosition()
     let title: String
-    let action: String
+    /// Set it for pull to refresh.
+    var load: (() async -> (() -> Void)?)?
+    /// The page goes to its end each time this changes.
+    var newest = 0
+    @ViewBuilder let action: Action
     @ViewBuilder let content: Content
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    Button { isPickingFeel = true } label: {
-                        Text(title).text(.number).frame(minHeight: 44).contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityValue("\(feel.wrappedValue.title) feel")
-                    .accessibilityHint("Opens the feel switch")
-                    Spacer()
-                    RoundIcon(name: action)
-                }
-                .frame(minHeight: 60)
-                .padding(.horizontal, 20)
-                content
+        Group {
+            if let load {
+                PullToRefresh(load: load) { page }
+            } else {
+                ScrollView { page }
+                    .scrollPosition($place)
+                    .scrollDismissesKeyboard(.interactively)
             }
-            .padding(.bottom, 24)
         }
         .background(Colour.canvas)
+        .onChange(of: newest) { withAnimation { place.scrollTo(edge: .bottom) } }
         .sheet(isPresented: $isPickingFeel) { FeelSheet() }
+    }
+
+    private var page: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Button { isPickingFeel = true } label: {
+                    Text(title).text(.number).frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.feel)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityValue("\(feel.wrappedValue.title) feel")
+                .accessibilityHint("Opens the feel switch")
+                Spacer()
+                action
+            }
+            .frame(minHeight: 60)
+            .padding(.horizontal, 20)
+            // A menu opened from here lies over the page.
+            .zIndex(1)
+            content
+        }
+        .padding(.bottom, 24)
+    }
+}
+
+/// The search button and the names it can find.
+struct SearchButton: View {
+    @Environment(Demo.self) private var demo
+    let place: String
+    let names: [String]
+    let found: (String) -> Void
+
+    var body: some View {
+        Button { demo.find(in: place, names: names, found: found) } label: { RoundIcon(name: "search") }
+            .buttonStyle(.feel)
+            .accessibilityLabel("Search")
+    }
+}
+
+/// The add button, which becomes a menu.
+struct AddMenu: View {
+    @State private var isOpen = false
+    let choices: [String]
+    let add: (String) -> Void
+
+    var body: some View {
+        MenuMorph(isOpen: $isOpen, alignment: .topTrailing) {
+            Icon(name: "add").foregroundStyle(Colour.ink).frame(width: 44, height: 44).accessibilityLabel("Add")
+        } menu: {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(choices, id: \.self) { choice in
+                    Button {
+                        isOpen = false
+                        add(choice)
+                    } label: {
+                        Text(choice).text(.body).frame(width: 160, height: 52, alignment: .leading).contentShape(.rect)
+                    }
+                    .buttonStyle(.feel)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+        }
     }
 }
 
@@ -95,7 +154,7 @@ struct Heading: View {
     }
 }
 
-struct Place: Identifiable {
+struct Place: Identifiable, Equatable {
     let photo: String
     let name: String
     let detail: String
@@ -103,36 +162,31 @@ struct Place: Identifiable {
     var id: String { name }
 }
 
-struct PlaceRows: View {
-    let places: [Place]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(places) { PlaceRow(place: $0) }
-        }
-        .padding(.horizontal, 20)
-    }
-}
-
-private struct PlaceRow: View {
+struct PlaceRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let place: Place
+    /// Leaves the photo out, for a row that puts its own there.
+    var hasPhoto = true
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            Photo(name: place.photo)
-                .frame(width: 72, height: 72)
-                .clipShape(.rect(cornerRadius: Radius.control, style: .continuous))
+            if hasPhoto {
+                Photo(name: place.photo)
+                    .frame(width: 72, height: 72)
+                    .clipShape(.rect(cornerRadius: Radius.control, style: .continuous))
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(place.name).text(.name)
                 Text(place.detail).text(.small, Colour.inkSoft)
             }
+            .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(place.value).text(.bodyStrong)
         }
+        .contentShape(.rect)
         .spokenAsOne()
     }
 }

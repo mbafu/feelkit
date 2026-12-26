@@ -1,9 +1,13 @@
+import { TabSwitch } from 'feelkit';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DemoLayer } from './src/demo';
 import { Icon } from './src/icons';
-import { Glass, Txt } from './src/parts';
+import { GalleryContext, Glass, Txt } from './src/parts';
 import { FeelProvider } from './src/recipes/feel';
+import { Gallery } from './src/recipes/gallery';
 import { ChatTab } from './src/tabs/chat';
 import { FeedTab } from './src/tabs/feed';
 import { PayTab } from './src/tabs/pay';
@@ -12,38 +16,47 @@ import { StayTab } from './src/tabs/stay';
 import { useColours } from './src/theme';
 
 const pages = [
-  { name: 'stay', title: 'Stay', Page: StayTab },
-  { name: 'feed', title: 'Feed', Page: FeedTab },
-  { name: 'pay', title: 'Pay', Page: PayTab },
-  { name: 'play', title: 'Play', Page: PlayTab },
-  { name: 'chat', title: 'Chat', Page: ChatTab },
+  { name: 'stay', title: 'Stay' },
+  { name: 'feed', title: 'Feed' },
+  { name: 'pay', title: 'Pay' },
+  { name: 'play', title: 'Play' },
+  { name: 'chat', title: 'Chat' },
 ] as const;
 
 type PageName = (typeof pages)[number]['name'];
+const names = pages.map(({ name }) => name);
+
+const pageNamed = { stay: <StayTab />, feed: <FeedTab />, pay: <PayTab />, play: <PlayTab />, chat: <ChatTab /> };
 
 export function App() {
   return (
-    <SafeAreaProvider>
-      <FeelProvider>
-        <Tabs />
-      </FeelProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView>
+      <SafeAreaProvider>
+        <FeelProvider>
+          <Tabs />
+        </FeelProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
 function Tabs() {
   const colour = useColours();
   const [shown, setShown] = useState<PageName>('stay');
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   return (
-    <View style={{ flex: 1, backgroundColor: colour.canvas }}>
-      {/* Every tab stays mounted, so each one keeps its place when you come back. */}
-      {pages.map(({ name, Page }) => (
-        <View key={name} style={[StyleSheet.absoluteFill, name !== shown && { display: 'none' }]}>
-          <Page />
+    <GalleryContext value={() => setIsGalleryOpen(true)}>
+      <View style={{ flex: 1, backgroundColor: colour.canvas }}>
+        <View style={StyleSheet.absoluteFill} accessibilityElementsHidden={isGalleryOpen}>
+          <DemoLayer>
+            {/* Every tab stays alive once opened, so each one keeps its place when you come back. */}
+            <TabSwitch selection={shown} tabs={names} renderPage={(name) => pageNamed[name]} />
+            <TabBar shown={shown} onPick={setShown} />
+          </DemoLayer>
         </View>
-      ))}
-      <TabBar shown={shown} onPick={setShown} />
-    </View>
+        {isGalleryOpen && <Gallery onClose={() => setIsGalleryOpen(false)} />}
+      </View>
+    </GalleryContext>
   );
 }
 

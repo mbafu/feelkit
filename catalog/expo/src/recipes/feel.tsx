@@ -1,22 +1,24 @@
-import { springs } from 'feelkit';
+import { FeelButton, type FeelName, FeelProvider as LibraryFeel, SegmentedSlide, springs } from 'feelkit';
+import { expoHaptics } from 'feelkit/expo';
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RoundIcon, Txt, useIsLargeText } from '../parts';
+import { Glass, RoundIcon, Txt, useIsLargeText } from '../parts';
 import { radius, useColours } from '../theme';
 
-// Recipes live in this folder, one file each. The motion itself goes in the feelkit package.
-// Read the chosen spring with:
-//     const { feel } = useFeel();
-//     withSpring(1, feel.spring)
+// The motion itself is in the feelkit package. gallery.tsx lists every recipe and stages.tsx plays them.
+// This switch sets the feel for all of them.
 
 const feels = [
-  { title: 'Calm', spring: springs.calm },
-  { title: 'Snappy', spring: springs.snappy },
-  { title: 'Playful', spring: springs.playful },
-] as const;
+  { name: 'calm', title: 'Calm', spring: springs.calm },
+  { name: 'snappy', title: 'Snappy', spring: springs.snappy },
+  { name: 'playful', title: 'Playful', spring: springs.playful },
+] as const satisfies readonly { name: FeelName; title: string; spring: object }[];
 
 type Feel = (typeof feels)[number];
+
+const names = feels.map(({ name }) => name);
+const feelNamed = (name: FeelName): Feel => feels.find((item) => item.name === name) ?? feels[1];
 
 const FeelContext = createContext<{ feel: Feel; setFeel: (feel: Feel) => void }>({
   feel: feels[1],
@@ -27,10 +29,18 @@ export const useFeel = () => useContext(FeelContext);
 
 export function FeelProvider({ children }: { children: ReactNode }) {
   const [feel, setFeel] = useState<Feel>(feels[1]);
-  return <FeelContext value={{ feel, setFeel }}>{children}</FeelContext>;
+  return (
+    <FeelContext value={{ feel, setFeel }}>
+      <LibraryFeel feel={feel.name} haptics={expoHaptics}>
+        {children}
+      </LibraryFeel>
+    </FeelContext>
+  );
 }
 
-export function FeelSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+type FeelSheetProps = { isOpen: boolean; onClose: () => void; onShowGallery: () => void };
+
+export function FeelSheet({ isOpen, onClose, onShowGallery }: FeelSheetProps) {
   const colour = useColours();
   const { top } = useSafeAreaInsets();
   const { feel } = useFeel();
@@ -56,6 +66,11 @@ export function FeelSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
               For the whole app
             </Txt>
             <FeelSwitch />
+            <FeelButton onPress={onShowGallery}>
+              <Glass kind="clear" style={styles.gallery}>
+                <Txt kind="bodyStrong">Play all 25 recipes</Txt>
+              </Glass>
+            </FeelButton>
             <View style={[styles.card, { backgroundColor: colour.surfaceRaised }]}>
               <Figure value={`${response.toFixed(2)} s`} label="Response" />
               <Figure value={dampingRatio.toFixed(2)} label="Damping" />
@@ -83,34 +98,41 @@ function Figure({ value, label }: { value: string; label: string }) {
   );
 }
 
-function FeelSwitch() {
+export function FeelSwitch() {
   const colour = useColours();
   const { feel, setFeel } = useFeel();
   // Three words do not fit side by side at the largest text sizes.
   const isStacked = useIsLargeText();
+  const label = ({ title }: Feel, isPicked: boolean) => (
+    <Txt kind={isPicked ? 'bodyStrong' : 'body'} color={isPicked ? colour.ink : colour.inkSoft}>
+      {title}
+    </Txt>
+  );
+  if (!isStacked) {
+    return (
+      <SegmentedSlide
+        selection={feel.name}
+        options={names}
+        onChange={(name) => setFeel(feelNamed(name))}
+        renderLabel={(name, isPicked) => label(feelNamed(name), isPicked)}
+      />
+    );
+  }
   return (
-    <View
-      style={[
-        styles.switch,
-        { backgroundColor: colour.glassClear, borderColor: colour.glassClearEdge },
-        !isStacked && { flexDirection: 'row' },
-      ]}
-    >
+    <View style={[styles.switch, { backgroundColor: colour.glassClear, borderColor: colour.glassClearEdge }]}>
       {feels.map((item) => {
-        const isPicked = item.title === feel.title;
+        const isPicked = item.name === feel.name;
         return (
-          <Pressable
-            key={item.title}
-            accessibilityRole="button"
+          <FeelButton
+            key={item.name}
+            haptic="pick"
             accessibilityLabel={item.title}
             accessibilityState={{ selected: isPicked }}
             onPress={() => setFeel(item)}
-            style={[styles.segment, !isStacked && { flex: 1 }, isPicked && { backgroundColor: colour.picked }]}
+            style={[styles.segment, isPicked && { backgroundColor: colour.picked }]}
           >
-            <Txt kind={isPicked ? 'bodyStrong' : 'body'} color={isPicked ? colour.ink : colour.inkSoft}>
-              {item.title}
-            </Txt>
-          </Pressable>
+            {label(item, isPicked)}
+          </FeelButton>
         );
       })}
     </View>
@@ -125,6 +147,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { flex: 1 },
   card: { padding: 16, gap: 12, borderRadius: radius.card, borderCurve: 'continuous' },
+  gallery: { minHeight: 52, alignItems: 'center', justifyContent: 'center' },
   capitals: { textTransform: 'uppercase' },
   switch: { padding: 3, borderWidth: 1, borderRadius: 26, borderCurve: 'continuous' },
   segment: { minHeight: 44, borderRadius: 22, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },

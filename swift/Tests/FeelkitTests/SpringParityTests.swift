@@ -16,6 +16,9 @@ final class SpringParityTests: XCTestCase {
         "calm": MotionTokens.Springs.calm,
         "snappy": MotionTokens.Springs.snappy,
         "playful": MotionTokens.Springs.playful,
+        "lively": MotionTokens.Springs.lively,
+        "return": MotionTokens.Springs.return,
+        "shake": MotionTokens.Springs.shake,
     ]
 
     func testAppleSpringMatchesTheSharedCurve() throws {

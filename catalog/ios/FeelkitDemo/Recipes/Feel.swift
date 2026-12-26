@@ -1,16 +1,13 @@
 import Feelkit
 import SwiftUI
 
-// Recipes live in this folder, one file each. The motion itself goes in the Feelkit package.
-// Read the chosen spring with:
-//     @Environment(\.feel) private var feel
-//     withAnimation(.spring(feel.wrappedValue.spring)) { ... }
+// The motion itself is in the Feelkit package. Gallery.swift lists every recipe and Stages.swift plays them.
+// `\.feel` from the package is what recipes read. `\.pickedFeel` lets a view change it.
 
-enum Feel: String, CaseIterable {
-    case calm, snappy, playful
-
+extension Feel {
     var title: String { rawValue.capitalized }
 
+    /// The spring the feel is named after.
     var spring: Spring {
         switch self {
         case .calm: MotionTokens.Springs.calm
@@ -21,13 +18,13 @@ enum Feel: String, CaseIterable {
 }
 
 extension EnvironmentValues {
-    @Entry var feel: Binding<Feel> = .constant(.snappy)
+    @Entry var pickedFeel: Binding<Feel> = .constant(.snappy)
 }
 
 struct FeelSheet: View {
-    @Environment(\.feel) private var feel
+    @Environment(\.pickedFeel) private var feel
     @Environment(\.dismiss) private var dismiss
-    @State private var height: CGFloat = 320
+    @State private var isShowingGallery = false
 
     var body: some View {
         ScrollView {
@@ -41,13 +38,14 @@ struct FeelSheet: View {
                 }
                 Text("For the whole app").text(.small, Colour.inkSoft)
                 FeelSwitch(feel: feel)
+                WidePill(title: "Play all 25 recipes") { isShowingGallery = true }
                 numbers
             }
             .padding(20)
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents([.height(height)])
+        .fullScreenCover(isPresented: $isShowingGallery) { Gallery() }
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         // Apple's own sheet glass is too clear to read the small grey text on.
         .presentationBackground { Rectangle().fill(.ultraThinMaterial).overlay(Colour.glassSheet) }
@@ -76,16 +74,22 @@ struct FeelSheet: View {
     }
 }
 
-private struct FeelSwitch: View {
+struct FeelSwitch: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var feel: Feel
 
     var body: some View {
         // Three words do not fit side by side at the largest text sizes.
-        let isStacked = typeSize.isAccessibilitySize
-        let layout = isStacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-        let shape = RoundedRectangle(cornerRadius: isStacked ? Radius.card : 26, style: .continuous)
-        layout {
+        if typeSize.isAccessibilitySize { stacked } else {
+            SegmentedSlide(selection: $feel, options: Feel.allCases) { item, isPicked in
+                Text(item.title).text(isPicked ? .bodyStrong : .body, isPicked ? Colour.ink : Colour.inkSoft)
+            }
+        }
+    }
+
+    private var stacked: some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        return VStack(spacing: 0) {
             ForEach(Feel.allCases, id: \.self) { item in
                 let isPicked = item == feel
                 Button { feel = item } label: {
@@ -95,7 +99,7 @@ private struct FeelSwitch: View {
                         .background(isPicked ? Colour.picked : .clear, in: .rect(cornerRadius: 22, style: .continuous))
                         .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.feel(haptic: .pick))
                 .accessibilityAddTraits(isPicked ? .isSelected : [])
             }
         }

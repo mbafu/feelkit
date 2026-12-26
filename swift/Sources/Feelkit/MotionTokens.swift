@@ -6,5 +6,59 @@ public enum MotionTokens {
         public static let calm = Spring(response: 0.7, dampingRatio: 1)
         public static let snappy = Spring(response: 0.32, dampingRatio: 0.8)
         public static let playful = Spring(response: 0.55, dampingRatio: 0.38)
+        public static let lively = Spring(response: 0.42, dampingRatio: 0.62)
+        public static let `return` = Spring(response: 0.24, dampingRatio: 1)
+        public static let shake = Spring(response: 0.16, dampingRatio: 0.2)
+    }
+
+    /// Seconds in Swift, milliseconds in TypeScript.
+    public enum Durations {
+        public static let fade: Double = 0.16
+        public static let turn: Double = 0.8
+        public static let hold: Double = 0.25
+        public static let read: Double = 3
+    }
+
+    /// Cubic bezier control points.
+    public enum Easings {
+        public static let fade: (Double, Double, Double, Double) = (0.4, 0, 0.6, 1)
+    }
+
+    /// Points.
+    public enum Distances {
+        public static let rise: CGFloat = 24
+        public static let riseSmall: CGFloat = 12
+        public static let pull: CGFloat = 72
+        public static let burst: CGFloat = 120
+    }
+
+    /// 1 is full size.
+    public enum Scales {
+        public static let press: CGFloat = 0.97
+        public static let squeeze: CGFloat = 0.8
+        public static let enter: CGFloat = 0.92
+        public static let lift: CGFloat = 1.03
+        public static let aside: CGFloat = 0.94
+    }
+
+    /// Gaps between items. `most` is a count of items.
+    public enum Staggers {
+        public static let beat: Double = 0.2
+        public static let item: Double = 0.08
+        public static let most: Double = 5
+    }
+
+    /// How a finger is read. `lookAhead` is in seconds.
+    public enum Drags {
+        public static let lookAhead: CGFloat = 0.25
+        public static let closeAt: CGFloat = 0.5
+        public static let resist: CGFloat = 0.2
+        public static let start: CGFloat = 8
+    }
+
+    /// The speed a spring is given while it is already home.
+    public enum Kicks {
+        public static let shake: CGFloat = 520
+        public static let pop: CGFloat = 2.8
     }
 }

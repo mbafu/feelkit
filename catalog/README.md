@@ -1,8 +1,8 @@
 # The demo apps
 
-The same five tabs twice: `ios` is SwiftUI, `expo` is React Native. Both read their springs from the packages in this repo. The tabs stand still until a recipe is added.
+The same five tabs twice: `ios` is SwiftUI, `expo` is React Native. Both use the packages in this repo.
 
-Tap a page title ("Stay") to switch the whole app between Calm, Snappy and Playful.
+Tap a page title ("Stay") to switch the whole app between Calm, Snappy and Playful, or to play all 25 recipes, one at a time. Everything on the tabs works too, and it all runs on the library: the sheets, menus, cards, rows and haptics.
 
 ## Run the SwiftUI app
 
@@ -21,11 +21,16 @@ To put it on a phone:
 Needs CocoaPods and Node 22.13 or later, 24.3 or later, or 26. It has its own parts from Expo, so Expo Go cannot run it with the right fonts.
 
 ```
-cd catalog/expo
+cd react-native
+npm ci --ignore-scripts
+npm run build
+cd ../catalog/expo
 npm ci --ignore-scripts
 mkdir -p ~/.expo
 npx expo run:ios --configuration Release
 ```
+
+The app reads the library from `react-native/dist`, so run `npm run build` there again after a change to the library.
 
 The `mkdir` line is only needed once. Without that folder, Expo 58 stops with an error the first time.
 
@@ -35,9 +40,11 @@ Leave out `--configuration Release` while you write code, so changes show as you
 
 ## Add a recipe
 
-1. The motion goes in the library, because that is what people install: `swift/Sources/Feelkit` and `react-native/src`.
-2. Its use in each app is one new file beside the feel switch: `catalog/ios/FeelkitDemo/Recipes` and `catalog/expo/src/recipes`. The top of `Feel.swift` and `feel.tsx` shows how to read the chosen spring.
-3. Many controls are only drawn so far, and VoiceOver does not call them buttons. When a recipe makes one work, make it a real button in the same change.
+1. The motion goes in the library, because that is what people install: `swift/Sources/Feelkit/Recipes` and `react-native/src/recipes`.
+2. A stage to play it on goes in `ios/FeelkitDemo/Recipes/Stages.swift` and `expo/src/recipes/stages.tsx`, with its name and hint in the list.
+3. Nothing on the tabs is only drawn. If you add something that looks like a control, make it a real button in the same change. What lies over the tabs lives in one place: `Demo.swift` and `demo.tsx`.
+
+To open the SwiftUI app on one recipe: `xcrun simctl launch booted dev.feelkit.demo -recipe toggle`.
 
 ## Shared files
 

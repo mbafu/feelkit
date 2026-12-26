@@ -3,4 +3,58 @@ export const springs = {
   calm: { stiffness: 80.56819919256618, damping: 17.951958020513104, mass: 1 },
   snappy: { stiffness: 385.5314219175531, damping: 31.41592653589793, mass: 1 },
   playful: { stiffness: 130.5071656342394, damping: 8.68221969719361, mass: 1 },
+  lively: { stiffness: 223.80055331268386, damping: 18.550356621196876, mass: 1 },
+  return: { stiffness: 685.3891945200944, damping: 52.35987755982989, mass: 1 },
+  shake: { stiffness: 1542.1256876702123, damping: 15.707963267948966, mass: 1 },
+} as const;
+
+/** Seconds in Swift, milliseconds in TypeScript. */
+export const duration = {
+  fade: 160,
+  turn: 800,
+  hold: 250,
+  read: 3000,
+} as const;
+
+/** Cubic bezier control points. */
+export const easing = {
+  fade: [0.4, 0, 0.6, 1],
+} as const;
+
+/** Points. */
+export const distance = {
+  rise: 24,
+  riseSmall: 12,
+  pull: 72,
+  burst: 120,
+} as const;
+
+/** 1 is full size. */
+export const scale = {
+  press: 0.97,
+  squeeze: 0.8,
+  enter: 0.92,
+  lift: 1.03,
+  aside: 0.94,
+} as const;
+
+/** Gaps between items. `most` is a count of items. */
+export const stagger = {
+  beat: 200,
+  item: 80,
+  most: 5,
+} as const;
+
+/** How a finger is read. `lookAhead` is in seconds. */
+export const drag = {
+  lookAhead: 0.25,
+  closeAt: 0.5,
+  resist: 0.2,
+  start: 8,
+} as const;
+
+/** The speed a spring is given while it is already home. */
+export const kick = {
+  shake: 520,
+  pop: 2.8,
 } as const;

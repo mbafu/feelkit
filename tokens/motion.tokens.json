@@ -2,6 +2,16 @@
   "spring": {
     "calm": { "response": 0.7, "dampingFraction": 1 },
     "snappy": { "response": 0.32, "dampingFraction": 0.8 },
-    "playful": { "response": 0.55, "dampingFraction": 0.38 }
-  }
+    "playful": { "response": 0.55, "dampingFraction": 0.38 },
+    "lively": { "response": 0.42, "dampingFraction": 0.62 },
+    "return": { "response": 0.24, "dampingFraction": 1 },
+    "shake": { "response": 0.16, "dampingFraction": 0.2 }
+  },
+  "duration": { "fade": 0.16, "turn": 0.8, "hold": 0.25, "read": 3 },
+  "easing": { "fade": [0.4, 0, 0.6, 1] },
+  "distance": { "rise": 24, "riseSmall": 12, "pull": 72, "burst": 120 },
+  "scale": { "press": 0.97, "squeeze": 0.8, "enter": 0.92, "lift": 1.03, "aside": 0.94 },
+  "stagger": { "beat": 0.2, "item": 0.08, "most": 5 },
+  "drag": { "lookAhead": 0.25, "closeAt": 0.5, "resist": 0.2, "start": 8 },
+  "kick": { "shake": 520, "pop": 2.8 }
 }

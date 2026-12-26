@@ -1,0 +1,37 @@
+{
+  "note": "Both platforms run these through their own drag rules. Change a rule on one side only and a test fails.",
+  "sheet": [
+    { "y": 208, "speed": 0, "travel": 416, "stops": [0], "stop": null },
+    { "y": 72, "speed": 900, "travel": 416, "stops": [0], "stop": null },
+    { "y": 72, "speed": 200, "travel": 416, "stops": [0], "stop": 0 },
+    { "y": 300, "speed": -600, "travel": 416, "stops": [0], "stop": 0 },
+    { "y": 60, "speed": 0, "travel": 416, "stops": [200, 0], "stop": 0 },
+    { "y": 130, "speed": 0, "travel": 416, "stops": [200, 0], "stop": 200 },
+    { "y": 200, "speed": -800, "travel": 416, "stops": [200, 0], "stop": 0 },
+    { "y": 200, "speed": 600, "travel": 416, "stops": [200, 0], "stop": null }
+  ],
+  "resist": [
+    { "pull": -100, "room": 416, "shown": -19.08 },
+    { "pull": 0, "room": 416, "shown": 0 },
+    { "pull": 100, "room": 76, "shown": 15.83 }
+  ],
+  "slot": [
+    { "y": -40, "step": 72, "count": 4, "slot": 0 },
+    { "y": 35, "step": 72, "count": 4, "slot": 0 },
+    { "y": 37, "step": 72, "count": 4, "slot": 1 },
+    { "y": 900, "step": 72, "count": 4, "slot": 3 }
+  ],
+  "roll": [
+    { "from": 9, "to": 0, "isRising": true, "roll": 1 },
+    { "from": 0, "to": 9, "isRising": false, "roll": -1 },
+    { "from": 3, "to": 7, "isRising": true, "roll": 4 },
+    { "from": 7, "to": 3, "isRising": false, "roll": -4 },
+    { "from": 5, "to": 5, "isRising": false, "roll": 0 }
+  ],
+  "wait": [
+    { "index": 0, "ms": 0 },
+    { "index": 2, "ms": 160 },
+    { "index": 4, "ms": 320 },
+    { "index": 40, "ms": 320 }
+  ]
+}
