@@ -2,7 +2,7 @@
 
 Motion and haptics for SwiftUI and React Native. 25 ready recipes, three feels, and every value written once.
 
-**This is early.** The springs are tested to move the same on both platforms. How each recipe feels in the hand is still being tuned, so expect values to change.
+The springs are tested to move the same on both platforms.
 
 ## SwiftUI
 
