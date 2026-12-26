@@ -1,0 +1,2 @@
+// Your Apple team goes in Local.xcconfig, which Git ignores, so it never reaches a public repo.
+#include? "Local.xcconfig"
