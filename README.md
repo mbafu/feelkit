@@ -22,8 +22,6 @@ Button("Save") { save() }
 
 Needs React Native 0.86, Reanimated 4.7 and Worklets 0.13 or later. Tested on iPhone with React Native 0.88. It bundles for Android, but nobody has run it there yet.
 
-**The npm package is not out yet.** `feelkit` 0.0.1 on npm is an empty placeholder that holds the name. The code is in [`react-native`](react-native), and the command below works from 0.1.0.
-
 ```bash
 npx expo install feelkit expo-haptics react-native-reanimated react-native-worklets react-native-gesture-handler react-native-svg
 ```

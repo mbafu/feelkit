@@ -33,7 +33,7 @@ import Feelkit
 RootView().feel(.snappy)
 ```
 
-**React Native**, with Reanimated 4.7 or later, Gesture Handler and react-native-svg. First run `npm view feelkit version`. If it says 0.0.1, that is an empty placeholder: do not install it. Tell the person the React Native package is not on npm yet, and stop there.
+**React Native**, with Reanimated 4.7 or later, Gesture Handler and react-native-svg.
 
 ```bash
 npx expo install feelkit expo-haptics react-native-reanimated react-native-worklets react-native-gesture-handler react-native-svg
